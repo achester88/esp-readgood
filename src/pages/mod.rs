@@ -5,6 +5,7 @@ pub mod home;
 pub mod load;
 pub mod options;
 pub mod read;
+pub mod loader;
 
 #[derive(PartialEq)]
 pub enum Pages {
@@ -24,4 +25,6 @@ pub struct Buttons {
 pub struct Fonts<'a> {
     pub normal: MonoTextStyle<'a, BinaryColor>,
     pub highlighted: MonoTextStyle<'a, BinaryColor>,
+    pub small_normal: MonoTextStyle<'a, BinaryColor>,
+    pub small_highlighted: MonoTextStyle<'a, BinaryColor>,
 }

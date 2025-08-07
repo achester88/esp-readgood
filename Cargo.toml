@@ -1,5 +1,5 @@
 [package]
-name = "oled"
+name = "esp-readgood"
 version = "0.1.0"
 authors = ["achester88 <anthonychester71@gmail.com>"]
 edition = "2021"
@@ -7,7 +7,7 @@ resolver = "2"
 rust-version = "1.77"
 
 [[bin]]
-name = "oled"
+name = "esp-readgood"
 harness = false # do not use the built in cargo test harness -> resolve rust-analyzer errors
 
 [profile.release]

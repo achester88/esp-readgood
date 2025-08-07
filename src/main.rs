@@ -21,7 +21,7 @@ use esp_idf_svc::io::vfs::MountedFatfs;
 use log::info;
 
 use embedded_graphics::{
-    mono_font::{ascii::FONT_9X15_BOLD, ascii::FONT_6X10, MonoTextStyle, MonoTextStyleBuilder},
+    mono_font::{ascii::FONT_9X15_BOLD, ascii::FONT_6X10, ascii::FONT_5X7, MonoTextStyle, MonoTextStyleBuilder},
     pixelcolor::BinaryColor,
     prelude::*,
     text::{Alignment, Text},
@@ -36,6 +36,7 @@ use pages::{Pages, Buttons, Fonts};
 use pages::home::HomePage;
 use pages::load::LoadPage;
 
+use pages::loader::Loader;
 //low to high for buttons
 
 #[derive(Default)]
@@ -91,6 +92,7 @@ fn main() -> anyhow::Result<()> {
         .flush()
         .map_err(|e| anyhow!("Final flush error: {:?}", e))?;
 
+    
     let mut down_button = PinDriver::input(peripherals.pins.gpio16)?;
     let mut right_button = PinDriver::input(peripherals.pins.gpio17)?;
     let mut up_button = PinDriver::input(peripherals.pins.gpio5)?;
@@ -101,21 +103,7 @@ fn main() -> anyhow::Result<()> {
     let _ = right_button.set_pull(Pull::Up);
     let _ = up_button.set_pull(Pull::Up);
 
-    /*
-    let spi_bus = Spi::new(
-    peripherals.spi2,
-    spi::master::Config::default()
-        .with_frequency(Rate::from_khz(400))
-        .with_mode(spi::Mode::_0),
-    )
-    .unwrap()
-    .with_sck(peripherals.pins.gpio4)
-    .with_mosi(peripherals.pins.gpio21)
-    .with_miso(peripherals.pins.gpio2)
-    .into_async();
-    */
-
-
+    
     let spi_driver = SpiDriver::new(
         peripherals.spi2,
         peripherals.pins.gpio4,//SCK
@@ -123,7 +111,7 @@ fn main() -> anyhow::Result<()> {
         Some(peripherals.pins.gpio2),//MISO
         &DriverConfig::default().dma(Dma::Auto(4096)),
     )?;
-
+    
     let sd_card_driver = SdCardDriver::new_spi(
         SdSpiHostDriver::new(
             spi_driver,
@@ -143,20 +131,8 @@ fn main() -> anyhow::Result<()> {
 
     // Keep it around or else it will be dropped and unmounted
     let _mounted_fatfs = MountedFatfs::mount(Fatfs::new_sdcard(0, sd_card_driver)?, "/sdcard", 4)?;
-   
-    let content = b"Hello, world!";
-
-    let mut file = File::create("/sdcard/test.txt")?;
-
-        info!("File {file:?} created");
-
-        file.write_all(content).expect("Write failed");
-
-        info!("File {file:?} written with {content:?}");
-
-        file.seek(std::io::SeekFrom::Start(0)).expect("Seek failed");
-
-        info!("File {file:?} seeked");
+ 
+    let loader = Loader::new();
 
     let fonts = Fonts {
         normal: MonoTextStyleBuilder::new()
@@ -167,12 +143,21 @@ fn main() -> anyhow::Result<()> {
                 .font(&FONT_6X10)
                 .background_color(BinaryColor::On)
                 .text_color(BinaryColor::Off)
-                .build()
+                .build(),
+        small_normal: MonoTextStyleBuilder::new()
+                .font(&FONT_5X7)
+                .text_color(BinaryColor::On)
+                .build(),
+        small_highlighted: MonoTextStyleBuilder::new()
+                .font(&FONT_5X7)
+                .background_color(BinaryColor::On)
+                .text_color(BinaryColor::Off)
+                .build(),
     };
 
     //CS = 19, MOSI = 21, CLK = 4, MISC = 2
 
-    thread::sleep(Duration::from_millis(3000));
+    thread::sleep(Duration::from_millis(1000));
  
 
     let mut buttons: Buttons; 
@@ -181,7 +166,7 @@ fn main() -> anyhow::Result<()> {
 
     let mut home_page = HomePage::new();
 
-    let mut load_page = LoadPage::new();
+    let mut load_page = LoadPage::new(loader.get_titles());
 
     loop {
 
